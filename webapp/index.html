@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>B2B Deal & Trigger Radar</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: var(--tg-theme-bg-color, #0f172a);
+      --card: var(--tg-theme-secondary-bg-color, #1e293b);
+      --text: var(--tg-theme-text-color, #f8fafc);
+      --hint: var(--tg-theme-hint-color, #94a3b8);
+      --btn: var(--tg-theme-button-color, #2563eb);
+      --btn-text: var(--tg-theme-button-text-color, #ffffff);
+      --border: rgba(148, 163, 184, 0.2);
+      --ok: #10b981;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .title { font-size: 18px; font-weight: 700; margin: 0; }
+    .pill {
+      font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+      background: rgba(37, 99, 235, 0.18); color: #60a5fa; border: 1px solid rgba(96,165,250,0.35);
+    }
+    .pill.pro { background: rgba(16, 185, 129, 0.18); color: #34d399; border-color: rgba(52,211,153,0.4); }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px; margin-bottom: 12px;
+    }
+    .sub { font-size: 12px; color: var(--hint); margin: 4px 0 0; }
+    .row { display: flex; gap: 8px; margin-top: 10px; }
+    select, input {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 14px;
+    }
+    button {
+      border: 0; border-radius: 10px; padding: 10px 14px; font-weight: 600; font-size: 14px;
+      background: var(--btn); color: var(--btn-text); cursor: pointer;
+    }
+    button.secondary { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    button.danger { background: rgba(239,68,68,0.18); color: #f87171; padding: 6px 10px; font-size: 12px; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .result-item {
+      border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px;
+    }
+    .badge {
+      display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px;
+      border-radius: 6px; background: rgba(245, 158, 11, 0.16); color: #fbbf24; margin-left: 6px;
+    }
+    .watch-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 0; border-top: 1px solid var(--border);
+    }
+    .banner {
+      background: linear-gradient(135deg, rgba(37,99,235,0.22), rgba(16,185,129,0.18));
+      border: 1px solid rgba(96,165,250,0.35); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px;
+    }
+    a { color: #60a5fa; text-decoration: none; }
+    .small { font-size: 12px; color: var(--hint); }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1 class="title">📡 B2B Deal Radar</h1>
+      <p class="sub" id="quotaLine">Official US Gov, SEC Form D & CMS Medicare Feeds</p>
+    </div>
+    <span class="pill" id="tierBadge">FREE</span>
+  </div>
+
+  <div class="banner" id="upgradeBanner" style="display:none;">
+    <div style="font-weight:700; font-size:14px;">⭐ Unlock Pro with Telegram Stars</div>
+    <div class="small" id="upgradeCopy">10 proactive daily alerts, 50 live scans/day & direct official links.</div>
+    <div class="row">
+      <button id="upgradeBtn" onclick="startStarsUpgrade()" style="width:100%;">Upgrade to Pro ⭐</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="font-weight:700; font-size:15px;">1. Instant Live Radar Scan</div>
+    <p class="sub">Zero-proxy live data from official federal & B2B registries.</p>
+    <div class="row">
+      <select id="radarType">
+        <option value="govcon">US Gov Contracts (SAM.gov)</option>
+        <option value="startups">Funded US Startups (SEC Form D)</option>
+        <option value="healthcare">US Medical Groups (NPI + CMS Medicare)</option>
+        <option value="audit">Cold-Email Domain Audit</option>
+        <option value="kyb">EU VAT / Global LEI Check</option>
+      </select>
+    </div>
+    <div class="row">
+      <input id="radarQuery" placeholder="e.g. cybersecurity · AI · CARDIO CA · stripe.com" />
+      <button id="scanBtn" onclick="runScan()">Scan</button>
+    </div>
+    <div id="scanResults"></div>
+  </div>
+
+  <div class="card">
+    <div style="font-weight:700; font-size:15px;">2. Proactive Daily Push Alerts</div>
+    <p class="sub">Stay silent until a fresh deal matches your niche — zero spam.</p>
+    <div class="row">
+      <select id="watchType">
+        <option value="govcon">GovCon (SAM.gov)</option>
+        <option value="startups">Startups (SEC Form D)</option>
+        <option value="healthcare">Healthcare (CMS Groups)</option>
+      </select>
+    </div>
+    <div class="row">
+      <input id="watchQuery" placeholder="Keyword (e.g. cybersecurity or CARDIO CA)" />
+      <button class="secondary" onclick="addWatch()">+ Watch</button>
+    </div>
+    <div id="watchList" style="margin-top:8px;"></div>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+    const initData = (tg && tg.initData) || "";
+
+    function headers() {
+      return { "Content-Type": "application/json", "X-Telegram-Init-Data": initData };
+    }
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+    }
+
+    async function loadMe() {
+      if (!initData) {
+        document.getElementById("quotaLine").textContent = "Open inside Telegram Bot to sign in & enable proactive alerts.";
+        return;
+      }
+      const res = await fetch("/api/me", { headers: headers() });
+      const data = await res.json();
+      if (!res.ok) {
+        document.getElementById("quotaLine").textContent = data.detail || "Auth failed";
+        return;
+      }
+      const u = data.user;
+      const badge = document.getElementById("tierBadge");
+      badge.textContent = u.is_pro ? "PRO ⭐" : "FREE";
+      badge.className = u.is_pro ? "pill pro" : "pill";
+      document.getElementById("quotaLine").textContent =
+        `Scans today: ${data.scans_used_today}/${data.daily_scan_limit} · Watches: ${data.watches.length}/${data.max_watches}`;
+      if (!u.is_pro) {
+        document.getElementById("upgradeBanner").style.display = "block";
+        document.getElementById("upgradeBtn").textContent = `Upgrade to Pro (${data.pro_stars_price} ⭐ / ${data.pro_days}d)`;
+      } else {
+        document.getElementById("upgradeBanner").style.display = "none";
+      }
+      renderWatches(data.watches || []);
+    }
+
+    function renderWatches(watches) {
+      const box = document.getElementById("watchList");
+      if (!watches.length) {
+        box.innerHTML = '<div class="small" style="padding-top:6px;">No active daily watches yet.</div>';
+        return;
+      }
+      box.innerHTML = watches.map(w => `
+        <div class="watch-row">
+          <div>
+            <strong>${esc(w.radar_type)}</strong> · <code>${esc(w.query)}</code>
+            <div class="small">Watch #${w.id} · Daily proactive push</div>
+          </div>
+          <button class="danger" onclick="delWatch(${w.id})">Remove</button>
+        </div>
+      `).join("");
+    }
+
+    async function runScan() {
+      const btn = document.getElementById("scanBtn");
+      const box = document.getElementById("scanResults");
+      btn.disabled = true;
+      box.innerHTML = '<div class="small" style="margin-top:10px;">Running live official-source radar...</div>';
+      try {
+        const res = await fetch("/api/scan", {
+          method: "POST",
+          headers: headers(),
+          body: JSON.stringify({
+            radar_type: document.getElementById("radarType").value,
+            query: document.getElementById("radarQuery").value,
+            limit: 6
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          box.innerHTML = `<div class="small" style="color:#f87171;margin-top:10px;">${esc(data.detail || "Scan failed")}</div>`;
+          return;
+        }
+        if (!data.items.length) {
+          box.innerHTML = '<div class="small" style="margin-top:10px;">No records found for this query.</div>';
+        } else {
+          box.innerHTML = data.items.map(it => `
+            <div class="result-item">
+              <div><strong>${esc(it.title)}</strong><span class="badge">${esc(it.badge)}</span></div>
+              <div class="small">${esc(it.subtitle)}</div>
+              ${(it.highlights || []).map(h => `<div class="small">• ${esc(h)}</div>`).join("")}
+              ${it.url ? `<div class="small"><a href="${esc(it.url)}" target="_blank">Open official record →</a></div>` : ""}
+            </div>
+          `).join("");
+        }
+        loadMe();
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function addWatch() {
+      const q = document.getElementById("watchQuery").value.trim();
+      if (!q) return;
+      const res = await fetch("/api/watches", {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({ radar_type: document.getElementById("watchType").value, query: q })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.detail || "Could not add watch");
+        return;
+      }
+      document.getElementById("watchQuery").value = "";
+      loadMe();
+    }
+
+    async function delWatch(id) {
+      await fetch(`/api/watches/${id}`, { method: "DELETE", headers: headers() });
+      loadMe();
+    }
+
+    async function startStarsUpgrade() {
+      const res = await fetch("/api/invoice-link", { method: "POST", headers: headers() });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.detail || "Failed to open Stars invoice");
+        return;
+      }
+      if (tg && tg.openInvoice) {
+        tg.openInvoice(data.invoice_link, status => { if (status === "paid") loadMe(); });
+      } else {
+        window.open(data.invoice_link, "_blank");
+      }
+    }
+
+    loadMe();
+  </script>
+</body>
+</html>
