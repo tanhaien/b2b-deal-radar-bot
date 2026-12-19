@@ -126,6 +126,7 @@
     const tg = window.Telegram && window.Telegram.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
     const initData = (tg && tg.initData) || "";
+    const API_BASE = window.location.pathname.replace(/\/$/, "");
 
     function headers() {
       return { "Content-Type": "application/json", "X-Telegram-Init-Data": initData };
@@ -140,7 +141,7 @@
         document.getElementById("quotaLine").textContent = "Open inside Telegram Bot to sign in & enable proactive alerts.";
         return;
       }
-      const res = await fetch("/api/me", { headers: headers() });
+      const res = await fetch(`${API_BASE}/api/me`, { headers: headers() });
       const data = await res.json();
       if (!res.ok) {
         document.getElementById("quotaLine").textContent = data.detail || "Auth failed";
@@ -184,7 +185,7 @@
       btn.disabled = true;
       box.innerHTML = '<div class="small" style="margin-top:10px;">Running live official-source radar...</div>';
       try {
-        const res = await fetch("/api/scan", {
+        const res = await fetch(`${API_BASE}/api/scan`, {
           method: "POST",
           headers: headers(),
           body: JSON.stringify({
@@ -219,7 +220,7 @@
     async function addWatch() {
       const q = document.getElementById("watchQuery").value.trim();
       if (!q) return;
-      const res = await fetch("/api/watches", {
+      const res = await fetch(`${API_BASE}/api/watches`, {
         method: "POST",
         headers: headers(),
         body: JSON.stringify({ radar_type: document.getElementById("watchType").value, query: q })
@@ -234,12 +235,12 @@
     }
 
     async function delWatch(id) {
-      await fetch(`/api/watches/${id}`, { method: "DELETE", headers: headers() });
+      await fetch(`${API_BASE}/api/watches/${id}`, { method: "DELETE", headers: headers() });
       loadMe();
     }
 
     async function startStarsUpgrade() {
-      const res = await fetch("/api/invoice-link", { method: "POST", headers: headers() });
+      const res = await fetch(`${API_BASE}/api/invoice-link`, { method: "POST", headers: headers() });
       const data = await res.json();
       if (!res.ok) {
         alert(data.detail || "Failed to open Stars invoice");
